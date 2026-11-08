@@ -1,0 +1,58 @@
+{% load static %}
+
+{% for remise in remises %}
+<tr>
+    <td><strong>{{ remise.nom }}</strong></td>
+    <td>
+        {% if remise.type_remise == 'PRODUIT' %}
+            <span class="badge bg-primary">Sur produit(s)</span>
+        {% elif remise.type_remise == 'QUANTITE' %}
+            <span class="badge bg-warning text-dark">Sur quantité</span>
+        {% elif remise.type_remise == 'TICKET' %}
+            <span class="badge bg-info">Sur ticket</span>
+        {% endif %}
+    </td>
+    <td>
+        {% if remise.unite == 'PERCENT' %}
+            {{ remise.valeur }}%
+        {% else %}
+            {{ remise.valeur }}€
+        {% endif %}
+    </td>
+    <td>
+        {{ remise.date_debut|date:"d/m/Y" }} → {{ remise.date_fin|date:"d/m/Y" }}
+    </td>
+    <td>
+        {% if remise.est_active and remise.date_fin >= now %}
+            <span class="badge bg-success">Active</span>
+        {% elif remise.est_active and remise.date_fin < now %}
+            <span class="badge bg-secondary">Expirée</span>
+        {% else %}
+            <span class="badge bg-danger">Désactivée</span>
+        {% endif %}
+    </td>
+    <td>
+        <div class="btn-group btn-group-sm" role="group">
+            <button class="btn btn-warning updateRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" data-bs-toggle="tooltip" data-bs-title="Modifier la remise" aria-label="Modifier la remise">
+                <i class="bi bi-pencil"></i>
+            </button>
+            
+            <!-- {% if remise.est_active and remise.date_fin >= now %}
+                <button class="btn btn-danger disableRemiseBtn" data-id="{{ remise.id }}">
+                    <i class="bi bi-pause-circle"></i>
+                </button>
+            {% endif %} -->
+            
+            <button class="btn btn-danger deleteRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" data-bs-toggle="tooltip" data-bs-title="Supprimer la remise" aria-label="Supprimer la remise">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="6" class="text-center text-muted">
+        Aucune remise enregistrée dans le système.
+    </td>
+</tr>
+{% endfor %}

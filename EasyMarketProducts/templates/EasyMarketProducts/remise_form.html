@@ -1,0 +1,121 @@
+{% load crispy_forms_tags %}
+
+<form id="remiseForm" method="post" action="{{ form_action }}">
+    {% csrf_token %}
+    
+    <!-- Champ caché pour l'ID si modification -->
+    {% if remise %}
+        <input type="hidden" name="remise_id" value="{{ remise.id }}">
+    {% endif %}
+    
+    <!-- Champs communs -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="id_nom">Nom</label>
+                <input type="text" id="id_nom" name="nom" class="form-control" 
+                       value="{{ remise.nom|default:'' }}" required>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="id_type_remise">Type de remise</label>
+                <select id="id_type_remise" name="type_remise" class="form-control" required
+                        {% if remise %}disabled{% endif %}>
+                    <option value="">Sélectionnez...</option>
+                    <option value="PRODUIT" {% if remise.type_remise == 'PRODUIT' %}selected{% endif %}>Remise sur produit(s)</option>
+                    <option value="QUANTITE" {% if remise.type_remise == 'QUANTITE' %}selected{% endif %}>Remise basée sur la quantité</option>
+                    <option value="TICKET" {% if remise.type_remise == 'TICKET' %}selected{% endif %}>Remise sur ticket entier</option>
+                </select>
+                {% if remise %}
+                    <!-- Un <select disabled> n'est pas envoyé avec le formulaire : on garde la valeur ici -->
+                    <input type="hidden" name="type_remise" value="{{ remise.type_remise }}">
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label for="id_valeur">Valeur</label>
+                <input type="number" id="id_valeur" name="valeur" class="form-control" step="0.01" 
+                       value="{{ remise.valeur|default:'' }}" required>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label for="id_unite">Unité</label>
+                <select id="id_unite" name="unite" class="form-control" required>
+                    <option value="PERCENT" {% if remise.unite == 'PERCENT' %}selected{% endif %}>Pourcentage (%)</option>
+                    <option value="FIXED" {% if remise.unite == 'FIXED' %}selected{% endif %}>Montant fixe (€)</option>
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-check mt-4">
+                <input type="checkbox" id="id_est_active" name="est_active" class="form-check-input" 
+                       {% if remise.est_active %}checked{% else %}checked{% endif %}>
+                <label for="id_est_active" class="form-check-label">Actif</label>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="id_date_debut">Date début</label>
+                <input type="datetime-local" id="id_date_debut" name="date_debut" class="form-control" 
+                       value="{{ remise.date_debut|date:'Y-m-d\TH:i'|default:'' }}" required>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="id_date_fin">Date fin</label>
+                <input type="datetime-local" id="id_date_fin" name="date_fin" class="form-control" 
+                       value="{{ remise.date_fin|date:'Y-m-d\TH:i'|default:'' }}" required>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group">
+                <label for="id_motif">Motif</label>
+                <textarea id="id_motif" name="motif" class="form-control" rows="2">{{ remise.motif|default:'' }}</textarea>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Zone des champs dynamiques -->
+    <div id="dynamic-fields">
+        {% if remise %}
+            <!-- Si on est en modification, charger les champs spécifiques -->
+            <div id="dynamic-fields-content">
+                {% if remise.type_remise == 'PRODUIT' %}
+                    <!-- Les champs seront chargés via JS -->
+                {% elif remise.type_remise == 'QUANTITE' %}
+                    <!-- Les champs seront chargés via JS -->
+                {% elif remise.type_remise == 'TICKET' %}
+                    <!-- Les champs seront chargés via JS -->
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="text-muted">Sélectionnez un type de remise pour voir les champs spécifiques</p>
+        {% endif %}
+    </div>
+    
+    <div class="modal-footer mt-3">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </div>
+</form>
+
+<script>
+    // Initialiser le comportement dynamique du formulaire
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof initRemiseForm === 'function') {
+            initRemiseForm();
+        }
+    });
+</script>

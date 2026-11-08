@@ -1,0 +1,53 @@
+{% load crispy_forms_tags %}
+
+<!-- Champs spécifiques à RemiseQuantite -->
+<div class="row">
+    <div class="col-12">
+        <h5 class="mt-3">Configuration de la remise sur quantité</h5>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        {{ form.produit_cible|as_crispy_field }}
+    </div>
+    <div class="col-md-6">
+        {{ form.quantite_minimale|as_crispy_field }}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {{ form.type_offre|as_crispy_field }}
+    </div>
+</div>
+
+<div class="row" id="produit-offert-container">
+    <div class="col-12">
+        {{ form.produit_offert|as_crispy_field }}
+    </div>
+</div>
+
+<script>
+    // Afficher/masquer le champ produit_offert selon le type d'offre
+    document.addEventListener('DOMContentLoaded', function() {
+        const typeOffre = document.getElementById('id_type_offre');
+        const produitOffertContainer = document.getElementById('produit-offert-container');
+        
+        function toggleProduitOffert() {
+            if (typeOffre && produitOffertContainer) {
+                if (typeOffre.value === 'PRODUIT_OFFERT') {
+                    produitOffertContainer.style.display = 'block';
+                } else {
+                    produitOffertContainer.style.display = 'none';
+                }
+            }
+        }
+        
+        if (typeOffre) {
+            typeOffre.addEventListener('change', toggleProduitOffert);
+            toggleProduitOffert(); // Appliquer au chargement
+        }
+    });
+</script>

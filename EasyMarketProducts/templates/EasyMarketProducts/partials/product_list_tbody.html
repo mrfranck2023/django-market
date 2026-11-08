@@ -1,0 +1,17 @@
+<!-- ce fichier html est celui la par lequel on passe pour afficher les informations sur les produits dans le dashboard du gestionnaire -->
+
+{% for p in products %}
+<tr>
+    <td>{{ p.name }}</td>
+    <td>{{ p.barcode }}</td>
+    <td>{{ p.price }} FCFA</td>
+    <td>{{ p.stock }}</td>
+    <td>{{ p.category }}</td>
+    <td>
+        <button class="btn btn-sm btn-warning updateProductBtn" data-id="{{ p.id }}" data-bs-toggle="tooltip" data-bs-title="Modifier le produit" aria-label="Modifier le produit">Modifier</button>
+        <button class="btn btn-sm btn-danger deleteProductBtn" data-id="{{ p.id }}" data-bs-toggle="tooltip" data-bs-title="Supprimer le produit" aria-label="Supprimer le produit">Supprimer</button>
+    </td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="text-center">Aucun produit trouvé</td></tr>
+{% endfor %}

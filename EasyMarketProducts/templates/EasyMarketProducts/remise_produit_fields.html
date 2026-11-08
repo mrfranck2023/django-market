@@ -1,0 +1,70 @@
+{% load crispy_forms_tags %}
+
+<!-- Champs spécifiques à RemiseProduit -->
+<div class="row">
+    <div class="col-12">
+        <h5 class="mt-3">Sélection des produits concernés</h5>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group">
+            <label for="category-filter">Filtrer par catégorie</label>
+            <select id="category-filter" class="form-control">
+                <option value="all">Toutes les catégories</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}">{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-group">
+            <label for="search-product">Rechercher un produit</label>
+            <input type="text" id="search-product" class="form-control" placeholder="Nom ou code-barres...">
+        </div>
+    </div>
+</div>
+
+<!-- Résultats de recherche -->
+<div class="row mt-2">
+    <div class="col-12">
+        <div id="product-search-results">
+            <p class="text-muted">Commencez à taper pour rechercher des produits</p>
+        </div>
+    </div>
+</div>
+
+<!-- Produits sélectionnés -->
+<div class="row mt-3">
+    <div class="col-12">
+        <label>Produits sélectionnés :</label>
+        <div id="selected-products-list" class="border rounded p-2" style="min-height: 60px;">
+            {% if selected_products %}
+                {% for product in selected_products %}
+                    <span class="badge bg-success m-1 p-2">
+                        {{ product.name }} ({{ product.price }}€)
+                        <button type="button" class="btn-close btn-close-white ms-2 remove-selected-btn" 
+                                style="font-size: 10px;" data-id="{{ product.id }}"></button>
+                    </span>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">Aucun produit sélectionné</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Champ caché pour stocker les IDs des produits sélectionnés -->
+<input type="hidden" id="selected-product-ids" name="selected_product_ids" value="{{ selected_ids|default:'' }}">
+
+<script>
+    // Initialiser la sélection des produits
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof initProductSelection === 'function') {
+            initProductSelection();
+        }
+    });
+</script>

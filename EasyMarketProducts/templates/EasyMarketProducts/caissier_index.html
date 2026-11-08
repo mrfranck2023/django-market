@@ -7,24 +7,30 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <title>Caissier</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="{% static 'EasyMarketProducts/assets/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
-<body> 
-    {% if user.is_authenticated %}
-        <p>Connecté sous {{ user.username }} | <a href="{% url 'EasyMarketUsers:logout' %}"> Déconnexion </a></p>
-    {% else %}
 
-    {% endif %}
+<script>
+  const ping = () => fetch("{% url 'EasyMarketUsers:ping_session' %}", {
+      method: "POST", headers: {"X-CSRFToken": "{{ csrf_token }}"}
+  }).then(r => { if (r.status === 401 || r.redirected) location.href = "{% url 'EasyMarketUsers:login' %}"; })
+    .catch(() => {});   // réseau coupé : on réessaiera au prochain tick
+  setInterval(ping, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
+</script>
+
+<body> 
+
     <nav class="navbar navbar-expand-lg navbar-light bg-light">
         <div class="container-fluid d-flex justify-content-end">
             <div class="d-flex ms-auto">
                 <a href="#" class="nav-link">
-                    <img src="{% static 'EasyMarketProducts/assets/icônes/gestion-du-temps.png' %}" alt="Historique">
+                    <img src="{% static 'EasyMarketProducts/icones/gestion-du-temps.png' %}" alt="Historique">
                     <span class="nav-text">Historique des commandes</span>
                 </a>
-                <a href="#" class="nav-link">
-                    <img src="{% static 'EasyMarketProducts/assets/icônes/se-deconnecter.png' %}" alt="Déconnexion">
+                <a href="{% url 'EasyMarketUsers:logout' %}" class="nav-link">
+                    <img src="{% static 'EasyMarketProducts/icones/se-deconnecter.png' %}" alt="Déconnexion">
                     <span class="nav-text">Se déconnecter</span>
                 </a>
             </div>
@@ -37,6 +43,13 @@
 
     <div class="container d-flex justify-content-center mt-8">
         <div class="col-md-10 p-4 shadow rounded bg-light">
+            
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <button type="button" id="scanner-toggle" class="btn btn-success">▶ Allumer le scanner</button>
+              <span id="scanner-statut" class="badge bg-secondary">Scanner éteint</span>
+            </div>
+            <video id="scanner-video" class="rounded border d-none" style="width:240px;height:180px;object-fit:cover;" muted playsinline></video>
+            
             <form action="" method="post">
                 <table class="table">
                     <thead>
@@ -84,7 +97,9 @@
         </div>
     </div>
 
-    <script src="{% static 'EasyMarketProducts/assets/js/script.js' %}"></script>
+    <script src="{% static 'js/script.js' %}"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script src="{% static 'js/scanner.js' %}"></script>
 </body>
 </html>

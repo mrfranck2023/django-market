@@ -1,0 +1,40 @@
+{% load crispy_forms_tags %}
+
+<div class="container">
+    <h2>🗑️ Supprimer la remise</h2>
+    
+    <div class="card">
+        <div class="card-body">
+            <p>Es-tu sûr de vouloir supprimer la remise :</p>
+            <ul>
+                <li><strong>Nom :</strong> {{ remise.nom }}</li>
+                <li><strong>Type :</strong> {{ remise.get_type_remise_display }}</li>
+                <li><strong>Valeur :</strong> 
+                    {% if remise.unite == 'PERCENT' %}
+                        {{ remise.valeur }}%
+                    {% else %}
+                        {{ remise.valeur }}€
+                    {% endif %}
+                </li>
+                <li><strong>Période :</strong> {{ remise.date_debut|date:"d/m/Y" }} → {{ remise.date_fin|date:"d/m/Y" }}</li>
+                <li><strong>Statut :</strong> 
+                    {% if remise.est_active %}
+                        <span class="badge bg-success">Active</span>
+                    {% else %}
+                        <span class="badge bg-danger">Désactivée</span>
+                    {% endif %}
+                </li>
+            </ul>
+            
+            <p class="text-danger"><strong>⚠️ Cette action est définitive !</strong></p>
+        </div>
+    </div>
+    
+    <form id="deleteRemiseForm" method="POST" action="{% url 'EasyMarketProducts:delete_remise' remise.type_remise remise.id %}">
+        {% csrf_token %}
+        <div class="mt-3">
+            <button type="submit" class="btn btn-danger">Oui, supprimer</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        </div>
+    </form>
+</div>

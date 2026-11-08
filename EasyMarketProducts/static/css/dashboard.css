@@ -1,0 +1,109 @@
+body{
+background:#f4f6fb;
+font-family:Segoe UI;
+}
+
+.sidebar{
+width:260px;
+background:#111827;
+min-height:100vh;
+position:fixed;
+color:white;
+}
+
+.sidebar-header{
+padding:20px;
+font-weight:bold;
+text-align:center;
+border-bottom:1px solid #333;
+}
+
+.sidebar .nav-link{
+color:#cbd5e1;
+padding:12px 20px;
+display:block;
+}
+
+.sidebar .nav-link:hover{
+background:#1f2937;
+color:white;
+}
+
+.sidebar .active{
+background:#6366f1;
+color:white;
+}
+
+.logout{
+position:absolute;
+bottom:20px;
+width:100%;
+padding:20px;
+}
+
+.main-content{
+margin-left:260px;
+}
+
+.topbar{
+background:white;
+border-bottom:1px solid #eee;
+height:70px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+}
+
+.avatar{
+width:40px;
+height:40px;
+border-radius:50%;
+}
+
+.notification{
+position:absolute;
+top:-5px;
+right:-5px;
+background:red;
+color:white;
+border-radius:50%;
+padding:3px 6px;
+font-size:12px;
+}
+
+.dashboard-card{
+border:none;
+border-radius:14px;
+transition:0.3s;
+}
+
+.dashboard-card:hover{
+transform:translateY(-5px);
+box-shadow:0 10px 20px rgba(0,0,0,0.08);
+}
+
+.icon{
+width:50px;
+height:50px;
+border-radius:12px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:22px;
+}
+
+.success{background:#ecfdf5;color:#10b981;}
+.primary{background:#eef2ff;color:#6366f1;}
+.warning{background:#fffbeb;color:#f59e0b;}
+.info{background:#eff6ff;color:#3b82f6;}
+
+.chart-card{
+border:none;
+border-radius:14px;
+}
+
+.action-btn{
+border-radius:12px;
+padding:12px 20px;
+font-weight:500;
+}

@@ -1,5 +1,8 @@
+from email.mime import application
 from pathlib import Path
 from django.urls import reverse_lazy
+
+import EasyMarket
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -58,6 +61,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'EasyMarketUsers.middleware.SessionCaisseMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -117,12 +121,16 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'fr-FR'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Douala'
 
 USE_I18N = True
 
 USE_TZ = True
 
+# on ferme une session une fois que le navigateur est ferme********************************************************************************************************************************************************************************************************
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_CAISSE_TIMEOUT = 120           # secondes sans signe de vie avant libération de la caisse
+# ********************************************************************************************************************************************************************************************************
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
@@ -141,4 +149,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = "EasyMarketUsers.Utilisateurs"
 
 
-LOGIN_URL = reverse_lazy('EasyMarketUsers:login') #le decorateur @login_required redirigera l'uttilisateur vers cette page s'il n'est pas connecter et souhaite acceder a la vue protegee par ce decoragteur
+LOGIN_URL = reverse_lazy('EasyMarketUsers:login') #le decorateur @login_required redirigera l'uttilisateur vers cette page s'il n'est pas connecter et souhaite acceder a la vue protegee par ce decorateur
+

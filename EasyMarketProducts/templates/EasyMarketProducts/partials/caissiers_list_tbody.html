@@ -1,0 +1,44 @@
+<!-- ce fichier html est celui la par lequel on passe pour afficher les informations sur les caissiers dans le dashboard du gestionnaire -->
+{% for data in caissiers_data %}
+<tr>
+    <td><strong>{{ data.caissier.username }}</strong></td>
+    
+    <td>
+        {% if data.session and not data.session.date_fermeture %}
+            <span class="badge bg-success">Connecté</span>
+        {% else %}
+            <span class="badge bg-secondary">Déconnecté</span>
+        {% endif %}
+    </td>
+
+    <td>
+        {% if data.session %}
+            Caisse {{ data.session.caisse.numero }}
+        {% else %}
+            -
+        {% endif %}
+    </td>
+
+    <td>
+        {% if data.session %}
+            {{ data.session.date_ouverture|date:"d/m/Y à H:i" }}
+        {% else %}
+            -
+        {% endif %}
+    </td>
+
+    <td>
+        {% if data.session and data.session.date_fermeture %}
+            {{ data.session.date_fermeture|date:"d/m/Y à H:i" }}
+        {% elif data.session and not data.session.date_fermeture %}
+            -
+        {% else %}
+            -
+        {% endif %}
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="5" class="text-center text-muted">Aucun caissier enregistré dans le système.</td>
+</tr>
+{% endfor %}

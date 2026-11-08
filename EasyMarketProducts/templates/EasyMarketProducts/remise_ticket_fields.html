@@ -1,0 +1,15 @@
+{% load crispy_forms_tags %}
+
+<!-- Champs spécifiques à RemiseTicket -->
+<div class="row">
+    <div class="col-12">
+        <h5 class="mt-3">Configuration de la remise sur ticket</h5>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        {{ form.montant_minimum|as_crispy_field }}
+    </div>
+</div>
