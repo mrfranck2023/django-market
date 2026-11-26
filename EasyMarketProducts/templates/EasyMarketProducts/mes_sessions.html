@@ -1,0 +1,87 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if voit_tout %}Services des caissiers{% else %}Mes services{% endif %} · SHOPFORT</title>
+    <link rel="stylesheet" href="{% static 'css/caissier.css' %}?v=4">
+    <style>
+        body.pos { overflow: auto; height: auto; min-height: 100vh; }
+        .page { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+        .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+        .page-head h1 { margin: 0; font-size: 24px; }
+        .page-head p { margin: 4px 0 0; color: var(--muted); }
+        .tableau { overflow-x: auto; padding: 8px 12px 16px; }
+        table.suivi { width: 100%; border-collapse: collapse; min-width: 980px; }
+        .suivi th { padding: 12px 10px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+        .suivi td { padding: 12px 10px; border-bottom: 1px solid #edf0f6; white-space: nowrap; }
+        .suivi .d { text-align: right; }
+        .suivi tr:hover td { background: #fafbfe; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .badge-ok { background: var(--ok-soft); color: #166534; }
+        .badge-fin { background: #eef2f8; color: var(--muted); }
+        .badge-warn { background: var(--warn-soft); color: var(--warn); }
+        .vide-page { padding: 48px; text-align: center; color: var(--muted); }
+        .astuce { margin-top: 12px; color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body class="pos">
+<div class="page">
+    <div class="page-head">
+        <div>
+            <h1>{% if voit_tout %}Services des caissiers{% else %}Mes services{% endif %}</h1>
+            <p>Heures de prise et de fin de service, fond de caisse trouvé et laissé, chiffre d'affaires.</p>
+        </div>
+        {% if user.statut == 'caissier' %}
+        <a class="btn btn-primary" href="{% url 'EasyMarketProducts:caissier' %}">Retour à la caisse</a>
+        {% elif user.statut == 'gestionnaire' %}
+        <a class="btn btn-primary" href="{% url 'EasyMarketProducts:manager_dashboard' %}">Retour au tableau de bord</a>
+        {% else %}
+        <a class="btn btn-primary" href="{% url 'EasyMarketUsers:index' %}">Retour</a>
+        {% endif %}
+    </div>
+
+    <div class="card tableau">
+        {% if sessions %}
+        <table class="suivi">
+            <thead>
+                <tr>
+                    <th>Caisse</th>
+                    {% if voit_tout %}<th>Caissier</th>{% endif %}
+                    <th>Prise de service</th>
+                    <th>Fin de service</th>
+                    <th class="d">Fond à l'ouverture</th>
+                    <th class="d">Fond à la clôture</th>
+                    <th class="d">Chiffre d'affaires</th>
+                    <th class="d">Tickets</th>
+                    <th class="d">Bons d'achat</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td><b>N°{{ s.caisse.numero }}</b></td>
+                    {% if voit_tout %}<td>{{ s.caissier.get_full_name|default:s.caissier.username }}</td>{% endif %}
+                    <td>{{ s.date_ouverture|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if s.date_fermeture %}{{ s.date_fermeture|date:"d/m/Y H:i" }}
+                            {% if s.motif_fermeture == 'forcee' %}<span class="badge badge-warn">clôturée par un responsable</span>{% endif %}
+                        {% else %}<span class="badge badge-ok">En cours</span>{% endif %}
+                    </td>
+                    <td class="d num">{{ s.fond_ouverture|floatformat:"0g"|default:"—" }}</td>
+                    <td class="d num">{% if s.date_fermeture %}{{ s.fond_fermeture|floatformat:"0g"|default:"—" }}{% else %}<span class="badge badge-fin">—</span>{% endif %}</td>
+                    <td class="d num"><b>{{ s.chiffre_affaires|floatformat:"0g" }}</b></td>
+                    <td class="d num">{{ s.nombre_tickets }}</td>
+                    <td class="d num">{% if s.nombre_bons %}{{ s.nombre_bons }} ({{ s.montant_bons|floatformat:"0g" }}){% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="vide-page">Aucun service enregistré pour le moment.</div>
+        {% endif %}
+    </div>
+    <p class="astuce">Montants en FCFA. Le « fond à la clôture » apparaît dès que le service est terminé.</p>
+</div>
+</body>
+</html>

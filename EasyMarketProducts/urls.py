@@ -1,5 +1,7 @@
 from django.urls import path
 from . import views
+from . import recherche
+from . import ventes, sessions_caisse
 app_name = "EasyMarketProducts" 
 
 urlpatterns = [
@@ -29,12 +31,6 @@ urlpatterns = [
     
     # Création d'une remise (affiche le formulaire)
     path('remises/create/', views.create_remise, name='create_remise'),
-    
-    # Modification d'une remise (affiche le formulaire pré-rempli)
-    # path('remises/<int:id>/edit/', views.edit_remise, name='edit_remise'),
-    
-    # # Suppression d'une remise (affiche la confirmation)
-    # path('remises/<int:id>/delete/', views.delete_remise, name='delete_remise'),
 
     # Modification / suppression : le type de remise fait partie de l'URL
     path('remises/<str:type_remise>/<int:id>/edit/', views.edit_remise, name='edit_remise'),
@@ -49,4 +45,19 @@ urlpatterns = [
     
     # Récupération des produits sélectionnés (AJAX)
     path('remises/get-products/', views.get_products_by_ids, name='get_products_by_ids'),
+
+    path('produits/recherche/', recherche.recherche_produits, name='recherche_produits'),
+
+    path('ticket/encaisser/', ventes.encaisser, name='encaisser'),
+    
+    path('ticket/<int:pk>/recu/', ventes.ticket_recu, name='ticket_recu'),
+
+    path('ticket/encaisser/', ventes.encaisser, name='encaisser'),
+    path('ticket/apercu/', ventes.apercu, name='apercu'),
+    
+    path('ticket/<int:pk>/recu/', ventes.ticket_recu, name='ticket_recu'),
+    
+    path('ma-session/', sessions_caisse.ma_session, name='ma_session'),
+    
+    path('mes-sessions/', sessions_caisse.mes_sessions, name='mes_sessions'),
 ]

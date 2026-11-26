@@ -2,10 +2,28 @@
 // La webcam est celle du navigateur du caissier (et non celle du serveur).
 // Dépend de la bibliothèque ZXing (chargée avant ce fichier dans caissier_index.html).
 (function () {
+    "use strict";
+
     const video = document.getElementById("scanner-video");
     const bouton = document.getElementById("scanner-toggle");
     const statut = document.getElementById("scanner-statut");
     if (!video || !bouton || !statut) return;
+
+    const ICONE_ON = '<svg class="ic"><use href="#i-camera"/></svg>';
+    const ICONE_OFF = '<svg class="ic"><use href="#i-camera-off"/></svg>';
+
+    function afficher(message, couleur) {
+        statut.textContent = message;
+        statut.dataset.etat = couleur || "secondary";
+    }
+
+    // Sans la bibliothèque ZXing (pas d'internet, adresse bloquée...), le reste de la page fonctionne
+    if (typeof ZXing === "undefined") {
+        bouton.disabled = true;
+        bouton.innerHTML = ICONE_OFF + "<span>Scanner indisponible</span>";
+        afficher("La bibliothèque de lecture des codes-barres n'a pas pu être chargée. La recherche manuelle reste disponible.", "warning");
+        return;
+    }
 
     // Une même étiquette restée devant la caméra ne compte qu'une fois : tant que les
     // détections se suivent à moins de 1,5 s d'intervalle, c'est le même passage.
@@ -18,15 +36,14 @@
     let derniereDetection = 0;
     let audio = null;
     let tentatives = 0;
-
-    function afficher(message, couleur) {
-        statut.textContent = message;
-        statut.className = "badge bg-" + couleur;
-    }
+    let minuteurPret = null;
 
     function majBouton() {
-        bouton.textContent = actif ? "⏹ Éteindre le scanner" : "▶ Allumer le scanner";
-        bouton.className = "btn " + (actif ? "btn-danger" : "btn-success");
+        bouton.dataset.etat = actif ? "actif" : "eteint";
+        bouton.setAttribute("aria-pressed", actif ? "true" : "false");
+        bouton.innerHTML = actif
+            ? ICONE_ON + "<span>Scanner actif</span>"
+            : ICONE_OFF + "<span>Allumer le scanner</span>";
     }
 
     function bip() {
@@ -41,14 +58,28 @@
         } catch (e) { /* pas de son : ce n'est pas grave */ }
     }
 
+    function signaler(message, type) {
+        if (window.caisse && window.caisse.toast) window.caisse.toast(message, type);
+    }
+
+    function pret() {
+        if (actif) afficher("Prêt à scanner : présentez un code-barres devant la caméra", "secondary");
+    }
+
     function ouvrirSocket() {
         const protocole = location.protocol === "https:" ? "wss://" : "ws://";
         socket = new WebSocket(protocole + location.host + "/ws/socket-server/");
         socket.onopen = () => { tentatives = 0; };
         socket.onmessage = (e) => {
             const data = JSON.parse(e.data);
-            if (data.error) afficher(data.error, "warning");
-            else if (data.product) afficher("Ajouté : " + data.product.name, "success");
+            if (data.error) {
+                afficher(data.error, "warning");
+                signaler(data.error, "warning");
+            } else if (data.product) {
+                afficher("Ajouté : " + data.product.name, "success");
+                clearTimeout(minuteurPret);
+                minuteurPret = setTimeout(pret, 2500);
+            }
         };
         socket.onclose = (e) => {
             // 4001 = le serveur nous dit que la session de caisse est fermée
@@ -81,7 +112,7 @@
         if (actif) return;
         tentatives = 0;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            afficher("Caméra indisponible : la page doit être en HTTPS (ou localhost)", "danger");
+            afficher("Caméra indisponible : la page doit être ouverte en HTTPS (ou sur localhost)", "danger");
             return;
         }
         try {
@@ -93,22 +124,23 @@
                 if (resultat) envoyer(resultat.getText());
             });
             majBouton();
-            afficher("Scanner actif", "success");
+            pret();
         } catch (erreur) {
             eteindre();
             const refuse = erreur && erreur.name === "NotAllowedError";
-            afficher(refuse ? "Autorisez l'accès à la caméra dans le navigateur" : "Caméra introuvable ou déjà utilisée", "danger");
+            afficher(refuse ? "Autorisez l'accès à la caméra dans le navigateur pour scanner" : "Caméra introuvable ou déjà utilisée par une autre application", "danger");
         }
     }
 
     function eteindre() {
         actif = false;               // en premier, pour que onclose ne relance pas le socket
+        clearTimeout(minuteurPret);
         lecteur.reset();             // arrête la caméra
         if (socket) { socket.close(); socket = null; }
         video.classList.add("d-none");
         dernierCode = null;
         majBouton();
-        afficher("Scanner éteint", "secondary");
+        afficher("", "secondary");
     }
 
     bouton.addEventListener("click", () => (actif ? eteindre() : allumer()));

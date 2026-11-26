@@ -9,5 +9,4 @@ urlpatterns = [
     path('index/', views.index, name='index'),
     path("api/etat-caisse/", views.etat_caisse, name="etat_caisse"),
     path("api/check-user/", views.check_user, name="check_user"),
-    path("api/ping/", views.ping_session, name="ping_session"),
 ]

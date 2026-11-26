@@ -7,10 +7,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 
-
 class Utilisateurs(AbstractUser):
     nbr_caisse = models.IntegerField(null=True, blank=True)
-    statut = models.CharField(max_length= 64)
+    statut = models.CharField(max_length=64)
 
     def __str__(self):
         return self.username
@@ -19,57 +18,42 @@ class Utilisateurs(AbstractUser):
         verbose_name = "Utilisateur"
         verbose_name_plural = "Utilisateurs"
 
+
 class Caisse(models.Model):
+    # unique=True : on ne peut plus avoir deux "caisse 1" (get_or_create plantait dans ce cas)
     numero = models.CharField(max_length=10, unique=True)
     etat = models.CharField(max_length=10, default="fermée")  # fermée / ouverte
+    # Espèces présentes dans le tiroir-caisse (fond de caisse). Chaque vente le met à jour automatiquement.
     montant = models.DecimalField(max_digits=20, decimal_places=2, default=0)
-    
+
     def __str__(self):
         return f"Caisse {self.numero}"
-
-class ConfigMagasin(models.Model):
-    """
-    Réglages du magasin (une seule ligne), modifiables par le gestionnaire.
-    Si l'une des deux heures est vide, aucune restriction horaire n'est appliquée.
-    """
-    heure_ouverture = models.TimeField(null=True, blank=True)
-    heure_fermeture = models.TimeField(null=True, blank=True)
-
-    class Meta:
-        verbose_name = "Configuration du magasin"
-        verbose_name_plural = "Configuration du magasin"
-
-    def __str__(self):
-        return f"Ouvert de {self.heure_ouverture} à {self.heure_fermeture}"
-
-    @classmethod
-    def charger(cls):
-        return cls.objects.first() or cls.objects.create()
-
-    def est_ouvert(self):
-        if not self.heure_ouverture or not self.heure_fermeture:
-            return True
-        maintenant = timezone.localtime().time()
-        if self.heure_ouverture <= self.heure_fermeture:
-            return self.heure_ouverture <= maintenant < self.heure_fermeture
-        # Horaires qui passent minuit (ex. 20h -> 04h)
-        return maintenant >= self.heure_ouverture or maintenant < self.heure_fermeture
 
 
 class SessionCaisseQuerySet(models.QuerySet):
     def ouvertes(self):
         return self.filter(date_fermeture__isnull=True)
 
+
 class SessionCaisse(models.Model):
+    """Le service d'un caissier sur une caisse : de sa connexion jusqu'à sa déconnexion."""
+
     caisse = models.ForeignKey(Caisse, on_delete=models.SET_NULL, null=True)
     caissier = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     date_ouverture = models.DateTimeField(auto_now_add=True)
     date_fermeture = models.DateTimeField(null=True, blank=True)
     montant_session = models.DecimalField(max_digits=20, decimal_places=2, default=0)
-    # Dernier "signe de vie" envoyé par la page du caissier (heartbeat)
     derniere_activite = models.DateTimeField(default=timezone.now)
-    # manuel / inactivite / heure_fermeture
+    # manuel (le caissier se déconnecte) / forcee (clôturée par un responsable)
     motif_fermeture = models.CharField(max_length=20, blank=True)
+
+    # --- Suivi du service : ce que le caissier a trouvé, fait et laissé ---
+    fond_ouverture = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)   # fond trouvé en prenant son service
+    fond_fermeture = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)   # fond laissé en terminant
+    chiffre_affaires = models.DecimalField(max_digits=20, decimal_places=2, default=0)             # total des tickets de la session
+    nombre_tickets = models.PositiveIntegerField(default=0)
+    nombre_bons = models.PositiveIntegerField(default=0)                                           # bons d'achat émis
+    montant_bons = models.DecimalField(max_digits=20, decimal_places=2, default=0)
 
     objects = SessionCaisseQuerySet.as_manager()
 
@@ -93,25 +77,35 @@ class SessionCaisse(models.Model):
         numero = self.caisse.numero if self.caisse else "?"
         return f"Session {self.id} - caisse {numero} ({self.caissier})"
 
+    @property
+    def est_ouverte(self):
+        return self.date_fermeture is None
+
     def ouvrir_session(self):
         self.caisse.etat = "ouverte"
         self.caisse.save()
 
     def fermer_session(self, montant_final=None, motif="manuel"):
-        """Ferme la session et libère la caisse. Sans effet si elle est déjà fermée."""
+        """
+        Ferme la session : enregistre l'heure de fermeture et le fond de caisse laissé, puis libère la caisse.
+        Sans effet si la session est déjà fermée.
+        """
         with transaction.atomic():
             if self.date_fermeture is None:
                 self.date_fermeture = timezone.now()
                 self.motif_fermeture = motif
                 if montant_final is not None:
                     self.montant_session = montant_final
+                if self.caisse:
+                    self.caisse.refresh_from_db(fields=["montant"])
+                    self.fond_fermeture = self.caisse.montant
                 self.save()
                 if self.caisse:
                     self.caisse.etat = "fermée"
                     self.caisse.save()
 
     def toucher(self):
-        """Enregistre un signe de vie (au plus une écriture toutes les 10 secondes)."""
+        """Enregistre un signe d'activité (au plus une écriture toutes les 10 secondes)."""
         maintenant = timezone.now()
         if maintenant - self.derniere_activite >= timedelta(seconds=10):
             SessionCaisse.objects.filter(

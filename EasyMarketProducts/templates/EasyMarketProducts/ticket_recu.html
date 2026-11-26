@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket {{ ticket.numero }}</title>
+    <style>
+        @page { size: 80mm auto; margin: 3mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e9edf3; font: 12.5px/1.4 "Courier New", Courier, monospace; color: #000; }
+        .recu { width: 76mm; margin: 16px auto; padding: 8mm 5mm; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.15); }
+        .centre { text-align: center; }
+        .nom { font-size: 17px; font-weight: 700; letter-spacing: .08em; }
+        .petit { font-size: 11px; color: #333; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 1px 0; vertical-align: top; }
+        td.d { text-align: right; white-space: nowrap; padding-left: 6px; }
+        .detail { font-size: 11px; color: #333; }
+        .total td { font-size: 16px; font-weight: 700; padding-top: 4px; }
+        .bon { border: 2px dashed #000; padding: 6px 4px; margin: 4px 0; }
+        .bon-montant { font-size: 18px; font-weight: 700; }
+        .bon-code { font-size: 20px; font-weight: 700; letter-spacing: .12em; margin: 2px 0; }
+        .actions { text-align: center; margin: 12px 0 24px; }
+        .actions button { padding: 10px 20px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+        @media print {
+            body { background: #fff; }
+            .recu { width: auto; margin: 0; padding: 0; box-shadow: none; }
+            .actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="recu">
+    <div class="centre">
+        <div class="nom">{{ nom_magasin }}</div>
+        {% if adresse_magasin %}<div class="petit">{{ adresse_magasin }}</div>{% endif %}
+        {% if telephone_magasin %}<div class="petit">Tél : {{ telephone_magasin }}</div>{% endif %}
+    </div>
+    <hr>
+    <table>
+        <tr><td>Ticket n°</td><td class="d">{{ ticket.numero }}</td></tr>
+        <tr><td>Date</td><td class="d">{{ ticket.date_creation|date:"d/m/Y H:i" }}</td></tr>
+        {% if ticket.caisse_numero %}<tr><td>Caisse</td><td class="d">N°{{ ticket.caisse_numero }}</td></tr>{% endif %}
+        {% if ticket.caissier %}<tr><td>Caissier</td><td class="d">{{ ticket.caissier.get_full_name|default:ticket.caissier.username }}</td></tr>{% endif %}
+    </table>
+    <hr>
+    <table>
+        {% for ligne in lignes %}
+        <tr><td colspan="2">{{ ligne.produit_nom }}{% if ligne.offert %} (OFFERT){% endif %}</td></tr>
+        <tr class="detail"><td>{{ ligne.quantite }} x {{ ligne.prix_unitaire|floatformat:"0g" }}</td><td class="d">{{ ligne.montant|floatformat:"0g" }}</td></tr>
+        {% if ligne.remise_montant and not ligne.offert %}<tr class="detail"><td>Remise</td><td class="d">-{{ ligne.remise_montant|floatformat:"0g" }}</td></tr>{% endif %}
+        {% endfor %}
+    </table>
+    <hr>
+    <table>
+        {% if ticket.total_remises %}
+        <tr><td>Sous-total</td><td class="d">{{ ticket.sous_total|floatformat:"0g" }}</td></tr>
+        {% for r in remises_ticket %}<tr class="detail"><td>{{ r.nom }}</td><td class="d">-{{ r.montant|floatformat:"0g" }}</td></tr>{% endfor %}
+        {% endif %}
+        <tr class="total"><td>TOTAL</td><td class="d">{{ ticket.total|floatformat:"0g" }} FCFA</td></tr>
+        {% if paiement %}
+        <tr><td>Espèces reçues</td><td class="d">{{ paiement.montant_recu|floatformat:"0g" }}</td></tr>
+        <tr><td>Monnaie rendue</td><td class="d">{{ paiement.monnaie_rendue|floatformat:"0g" }}</td></tr>
+        {% endif %}
+    </table>
+    {% if economie %}<div class="centre petit" style="margin-top:6px">Vous avez économisé {{ economie|floatformat:"0g" }} FCFA</div>{% endif %}
+    {% for bon in bons %}
+    <hr>
+    <div class="centre bon">
+        <div><b>BON D'ACHAT</b></div>
+        <div class="bon-montant">{{ bon.montant|floatformat:"0g" }} FCFA</div>
+        <div class="bon-code">{{ bon.code }}</div>
+        <div class="petit">Valable jusqu'au {{ bon.date_expiration|date:"d/m/Y" }}</div>
+        <div class="petit">Remis à la place de la monnaie</div>
+    </div>
+    {% endfor %}
+    <hr>
+    <div class="centre petit">Merci de votre visite !</div>
+</div>
+<div class="actions"><button type="button" onclick="window.print()">Imprimer</button></div>
+</body>
+</html>

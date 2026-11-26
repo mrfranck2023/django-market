@@ -34,7 +34,6 @@ from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
 
-
 # ============================================================
 # DÉCORATEUR PERSONNALISÉ POUR GESTIONNAIRE
 # ============================================================
@@ -47,118 +46,18 @@ def gestionnaire_required(view_func):
         return view_func(request, *args, **kwargs)
     return wrapper
 
-#------------------------------------- implémentation du scan de QR code ------------------------------------------------------
-# Initialize pygame mixer
-# pygame.mixer.init()
-# sound_file_path = os.path.join(os.path.dirname(__file__), 'be.wav')
-
-# # Dictionnaire pour suivre l'état du scan par utilisateur
-# scanning_active_by_user = {}
-# last_scan_time_by_user = {}
-# lock = threading.Lock()  # Verrou pour protéger l'accès au dictionnaire
-
-# def play_sound():
-#     pygame.mixer.music.load(sound_file_path)
-#     pygame.mixer.music.play()
-
-# def barcode_scanner(request):
-#     channel_layer = get_channel_layer()
-#     user_id = request.user.id
-#     scanned_barcodes = request.session.get('scanned_barcodes', [])
-#     print(f"Début du scan pour l'utilisateur {user_id}")
-
-#     cap = cv2.VideoCapture(0)
-#     if not cap.isOpened():
-#         print("Erreur : Impossible d'ouvrir la webcam")
-#         return
-
-#     with lock:
-#         scanning_active_by_user[user_id] = True  # Initialiser l'état pour cet utilisateur
-
-#     while cap.isOpened():
-#         time.sleep(0.01)
-#         with lock:
-#             if not scanning_active_by_user.get(user_id, False):
-#                 break  # Arrêter si scanning_active_by_user[user_id] est False
-
-#         success, frame = cap.read()
-#         if not success:
-#             print("Erreur : Impossible de lire le flux vidéo")
-#             break
-
-#         frame = cv2.flip(frame, 1)
-#         frame = cv2.resize(frame, (640, 480))
-
-#         detectedBarcode = decode(frame)
-
-#         if not detectedBarcode:
-#             print("Aucun code-barres détecté")
-#         else:
-#             for barcode in detectedBarcode:
-#                 barcode_data = str(barcode.data.decode('utf-8'))
-#                 if barcode_data:
-#                     cv2.putText(frame, barcode_data, (50, 50), cv2.FONT_HERSHEY_COMPLEX, 2, (0, 255, 255), 2)
-#                     print(f"Code-barres détecté : {barcode_data}")
-#                     scanned_barcodes.append(barcode_data)
-#                     request.session['scanned_barcodes'] = scanned_barcodes
-#                     request.session.modified = True
-#                     now = time.time()
-#                     last_time = last_scan_time_by_user.get(user_id, 0)
-
-#                     if now - last_time > 5:   # 1 seconde entre scans
-#                         valeur = now - last_time
-   
-#                         last_scan_time_by_user[user_id] = now
-#                         print(f"[SCAN] envoi vers barcode_group_{user_id}")
-#                         async_to_sync(channel_layer.group_send)(
-#                             f"barcode_group_{user_id}",
-#                             {
-#                                 'type': 'product_message',
-#                                 'barcode': barcode_data
-#                             }
-#                         )
-#                         play_sound()
-
-#     cap.release()
-#     with lock:
-#         scanning_active_by_user.pop(user_id, None)  # Nettoyer après arrêt
-
-# @login_required
-# def scan_view(request):
-
-#     user_id = request.user.id
-
-#     # IMPORTANT : réactiver le scan pour cet utilisateur
-#     with lock:
-#         scanning_active_by_user[user_id] = True
-
-#     scanning_thread = threading.Thread(
-#         target=barcode_scanner,
-#         args=(request,),
-#         daemon=True   # évite les bugs au redémarrage
-#     )
-
-#     scanning_thread.start()
-
-#     return HttpResponse("Scan démarré")
-
-# @login_required
-# def stop_scan(request):
-#     user_id = request.user.id
-#     with lock:
-#         scanning_active_by_user[user_id] = False  # Arrêter le scan pour cet utilisateur
-#     return HttpResponse("Barcode scanning stopped.")
-
-
-#------------------------------------- implémentation du scan de QR code ------------------------------------------------------
-
 
 
 @login_required
 def show_caissier(request):
-    scanned_barcodes = request.session.get('scanned_barcodes', [])
-    products = Product.objects.filter(barcode__in=scanned_barcodes)
-    return render(request, "EasyMarketProducts/caissier_index.html", {"produits": products})
+    session_caisse = (
+        SessionCaisse.objects.select_related("caisse")
+        .filter(id=request.session.get("session_caisse_id"), caissier=request.user)
+        .first()
+    )
+    return render(request, "EasyMarketProducts/caissier_index.html", {
+        "session_caisse": session_caisse,
+    })
 
 
 # dans ce code on utilise les session pour scanner et garder pour chaque utilisateur les produits qu'ili a scanné dans sa propre session

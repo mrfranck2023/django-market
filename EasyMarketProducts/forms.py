@@ -10,13 +10,14 @@ from .models import Product, Category, RemiseProduit, RemiseQuantite, RemiseTick
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ['name', 'barcode', 'price', 'stock', 'category']
+        fields = ['name', 'barcode', 'price', 'stock', 'category', 'remisable']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'barcode': forms.TextInput(attrs={'class': 'form-control'}),
             'price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'stock': forms.NumberInput(attrs={'class': 'form-control'}),
             'category': forms.Select(attrs={'class': 'form-control'}),
+            'remisable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
 
@@ -29,7 +30,7 @@ class RemiseProduitForm(forms.ModelForm):
     
     class Meta:
         model = RemiseProduit
-        fields = ['nom', 'type_remise', 'valeur', 'unite', 'date_debut', 'date_fin', 'est_active', 'motif']
+        fields = ['nom', 'type_remise', 'valeur', 'unite', 'date_debut', 'date_fin', 'est_active', 'cumulable', 'motif']
         widgets = {
             'nom': forms.TextInput(attrs={'class': 'form-control'}),
             'type_remise': forms.Select(attrs={'class': 'form-control', 'id': 'id_type_remise'}),
@@ -38,6 +39,7 @@ class RemiseProduitForm(forms.ModelForm):
             'date_debut': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'date_fin': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'est_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'cumulable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'motif': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
         }
     
@@ -59,7 +61,7 @@ class RemiseQuantiteForm(forms.ModelForm):
         model = RemiseQuantite
         fields = [
             'nom', 'type_remise', 'valeur', 'unite', 'date_debut', 'date_fin', 
-            'est_active', 'motif', 'produit_cible', 'quantite_minimale', 
+            'est_active', 'cumulable', 'motif', 'produit_cible', 'quantite_minimale', 
             'produit_offert', 'type_offre'
         ]
         widgets = {
@@ -70,6 +72,7 @@ class RemiseQuantiteForm(forms.ModelForm):
             'date_debut': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'date_fin': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'est_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'cumulable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'motif': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'produit_cible': forms.Select(attrs={'class': 'form-control'}),
             'quantite_minimale': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
@@ -95,7 +98,7 @@ class RemiseTicketForm(forms.ModelForm):
         model = RemiseTicket
         fields = [
             'nom', 'type_remise', 'valeur', 'unite', 'date_debut', 'date_fin', 
-            'est_active', 'motif', 'montant_minimum'
+            'est_active', 'cumulable', 'motif', 'montant_minimum', 'application'
         ]
         widgets = {
             'nom': forms.TextInput(attrs={'class': 'form-control'}),
@@ -105,8 +108,10 @@ class RemiseTicketForm(forms.ModelForm):
             'date_debut': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'date_fin': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'est_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'cumulable': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'motif': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'montant_minimum': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'application': forms.Select(attrs={'class': 'form-control'}),
         }
     
     def clean(self):

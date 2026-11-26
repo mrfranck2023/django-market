@@ -20,17 +20,12 @@
         <div class="col-md-6">
             <div class="form-group">
                 <label for="id_type_remise">Type de remise</label>
-                <select id="id_type_remise" name="type_remise" class="form-control" required
-                        {% if remise %}disabled{% endif %}>
+                <select id="id_type_remise" name="type_remise" class="form-control" required>
                     <option value="">Sélectionnez...</option>
                     <option value="PRODUIT" {% if remise.type_remise == 'PRODUIT' %}selected{% endif %}>Remise sur produit(s)</option>
                     <option value="QUANTITE" {% if remise.type_remise == 'QUANTITE' %}selected{% endif %}>Remise basée sur la quantité</option>
                     <option value="TICKET" {% if remise.type_remise == 'TICKET' %}selected{% endif %}>Remise sur ticket entier</option>
                 </select>
-                {% if remise %}
-                    <!-- Un <select disabled> n'est pas envoyé avec le formulaire : on garde la valeur ici -->
-                    <input type="hidden" name="type_remise" value="{{ remise.type_remise }}">
-                {% endif %}
             </div>
         </div>
     </div>
@@ -53,10 +48,15 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="form-check mt-4">
+            <div class="form-check mt-3">
                 <input type="checkbox" id="id_est_active" name="est_active" class="form-check-input" 
-                       {% if remise.est_active %}checked{% else %}checked{% endif %}>
+                       {% if not remise or remise.est_active %}checked{% endif %}>
                 <label for="id_est_active" class="form-check-label">Actif</label>
+            </div>
+            <div class="form-check mt-2">
+                <input type="checkbox" id="id_cumulable" name="cumulable" class="form-check-input"
+                       {% if not remise or remise.cumulable %}checked{% endif %}>
+                <label for="id_cumulable" class="form-check-label">Cumulable avec d'autres remises</label>
             </div>
         </div>
     </div>

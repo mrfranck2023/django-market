@@ -1,105 +1,267 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <title>Caissier</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <title>Caisse{% if session_caisse %} {{ session_caisse.caisse.numero }}{% endif %} · SHOPFORT</title>
+    <link rel="stylesheet" href="{% static 'css/caissier.css' %}?v=4">
 </head>
+<body class="pos"
+      data-recherche-url="{% url 'EasyMarketProducts:recherche_produits' %}"
+      data-encaisser-url="{% url 'EasyMarketProducts:encaisser' %}"
+      data-apercu-url="{% url 'EasyMarketProducts:apercu' %}"
+      data-ma-session-url="{% url 'EasyMarketProducts:ma_session' %}"
+      data-csrf="{{ csrf_token }}"
+      data-session="{% if session_caisse %}{{ session_caisse.id }}{% else %}0{% endif %}">
 
-<script>
-  const ping = () => fetch("{% url 'EasyMarketUsers:ping_session' %}", {
-      method: "POST", headers: {"X-CSRFToken": "{{ csrf_token }}"}
-  }).then(r => { if (r.status === 401 || r.redirected) location.href = "{% url 'EasyMarketUsers:login' %}"; })
-    .catch(() => {});   // réseau coupé : on réessaiera au prochain tick
-  setInterval(ping, 30000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
-</script>
+<!-- Icônes (aucune dépendance externe : tout fonctionne même sans internet) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-camera-off" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3m3-3h6l2 3h4a2 2 0 0 1 2 2v9.34m-7.72-2.06a4 4 0 1 1-5.56-5.56"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="17.5" y1="8" x2="17.5" y2="16"/></symbol>
+    <symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></symbol>
+</svg>
 
-<body> 
-
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-        <div class="container-fluid d-flex justify-content-end">
-            <div class="d-flex ms-auto">
-                <a href="#" class="nav-link">
-                    <img src="{% static 'EasyMarketProducts/icones/gestion-du-temps.png' %}" alt="Historique">
-                    <span class="nav-text">Historique des commandes</span>
-                </a>
-                <a href="{% url 'EasyMarketUsers:logout' %}" class="nav-link">
-                    <img src="{% static 'EasyMarketProducts/icones/se-deconnecter.png' %}" alt="Déconnexion">
-                    <span class="nav-text">Se déconnecter</span>
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="d-flex justify-content-center">
-        <h1>Facturier</h1>
+<!-- ============ BARRE DU HAUT ============ -->
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-mark"><svg class="ic"><use href="#i-bag"/></svg></span>
+        <span class="brand-name">SHOPFORT</span>
     </div>
+    {% if session_caisse %}
+    <span class="chip chip-caisse"><svg class="ic"><use href="#i-monitor"/></svg>Caisse N°{{ session_caisse.caisse.numero }}</span>
+    {% endif %}
 
-    <div class="container d-flex justify-content-center mt-8">
-        <div class="col-md-10 p-4 shadow rounded bg-light">
-            
-            <div class="d-flex align-items-center gap-3 mb-3">
-              <button type="button" id="scanner-toggle" class="btn btn-success">▶ Allumer le scanner</button>
-              <span id="scanner-statut" class="badge bg-secondary">Scanner éteint</span>
+    <span class="spacer"></span>
+
+    <button type="button" class="chip chip-btn" id="btn-session" title="Mon service en cours : fond de caisse, chiffre d'affaires">
+        <svg class="ic"><use href="#i-user"/></svg>Ma session
+    </button>
+    <button type="button" class="chip chip-connexion" id="chip-connexion" data-etat="reconnexion" title="État de la connexion avec le serveur">
+        <span class="dot"></span><span id="connexion-texte">Connexion…</span>
+    </button>
+    <span class="chip" title="Heure"><svg class="ic"><use href="#i-clock"/></svg><span id="horloge" class="num">--:--</span></span>
+
+    <div class="user">
+        <span class="avatar">{{ user.username|slice:":1"|upper }}</span>
+        <div class="user-info">
+            <strong>{{ user.get_full_name|default:user.username }}</strong>
+            {% if session_caisse %}<small>Session ouverte à {{ session_caisse.date_ouverture|time:"H:i" }}</small>{% endif %}
+        </div>
+    </div>
+    <a class="btn btn-ghost" href="{% url 'EasyMarketUsers:logout' %}" data-logout>
+        <svg class="ic"><use href="#i-logout"/></svg>Déconnexion
+    </a>
+</header>
+
+<!-- ============ CONTENU ============ -->
+<main class="layout">
+
+    <!-- ---------- Ticket ---------- -->
+    <section class="card ticket" aria-label="Ticket en cours">
+        <div class="ticket-head">
+            <div class="search" id="zone-recherche">
+                <svg class="ic"><use href="#i-search"/></svg>
+                <input id="recherche-produit" type="text" autocomplete="off" spellcheck="false"
+                       placeholder="Scanner un code-barres ou rechercher un produit…" aria-label="Rechercher un produit">
+                <span class="kbd">F2</span>
             </div>
-            <video id="scanner-video" class="rounded border d-none" style="width:240px;height:180px;object-fit:cover;" muted playsinline></video>
-            
-            <form action="" method="post">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Réf</th>
-                            <th scope="col">Désignation</th>
-                            <th scope="col">Qté</th>
-                            <th scope="col">PU TTC</th>
-                            <th scope="col">Montant TTC</th>
-                        </tr>
-                    </thead>
-                    <tbody id="produits-liste">
-                        <tr id="template-produit" class="d-none">
-                            <td><input type="text" name="ref[]" class="form-control" placeholder="Réf"></td>
-                            <td><input type="text" name="designation[]" class="form-control" placeholder="Désignation"></td>
-                            <td><input type="number" name="quantite[]" class="form-control quantite" min="1" value="1"></td>
-                            <td><input type="number" name="prix[]" class="form-control prix" min="0" step="0.01" value="0"></td>
-                            <td class="montant-ttc">0</td>
-                            <td>
-                                <button type="button" class="btn btn-danger btn-sm remove-btn">🗑️</button>
-                            </td>
-                        </tr>
-                        {% for produit in produits %}
-                        <tr id="product-{{ produit.id }}">
-                            <th scope="row">{{ produit.id }}</th>
-                            <td>{{ produit.name }}</td>
-                            <td><input type="number" name="nbproduit" class="quantite" min="1" value="1" data-price="{{ produit.price }}"></td>
-                            <td class="pu-ttc">{{ produit.price }}</td>
-                            <td class="montant-ttc">{{ produit.price }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
+            <button type="button" id="scanner-toggle" class="scan-btn" data-etat="eteint" aria-pressed="false">
+                <svg class="ic"><use href="#i-camera-off"/></svg><span>Allumer le scanner</span>
+            </button>
+        </div>
+        <div class="scan-statut" id="scanner-statut" data-etat="secondary" role="status"></div>
+
+        <div class="ticket-bar">
+            <h2>Ticket en cours <span class="count" id="nb-articles">Aucun article</span></h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-vider" hidden>
+                <svg class="ic"><use href="#i-trash"/></svg>Vider le ticket
+            </button>
+        </div>
+
+        <div class="lignes-wrap" id="lignes-wrap">
+            <table class="lignes" id="table-lignes" hidden>
+                <thead>
                     <tr>
-                        <th scope="row"></th>
-                        <td colspan="2"></td>
-                        <td><strong>Net à payer:</strong></td>
-                        <td id="net-a-payer"><strong>0</strong></td>
+                        <th class="gutter"><span class="sr-only">Remise</span></th>
+                        <th>Article</th>
+                        <th class="c">Quantité</th>
+                        <th class="r">Prix unitaire</th>
+                        <th class="r">Montant</th>
+                        <th class="r"><span class="sr-only">Actions</span></th>
                     </tr>
-                </table>
-                <div class="d-flex justify-content-between">
-                    <button type="button" id="add-product" class="btn btn-success btn-lg">+ Ajouter un produit</button>
-                    <button type="submit" class="btn btn-warning btn-lg me-5">Enregistrer la commande</button>
-                </div>
-            </form>
+                </thead>
+                <tbody id="produits-liste"></tbody>
+            </table>
+            <div class="vide" id="etat-vide">
+                <svg class="ic"><use href="#i-scan"/></svg>
+                <h3>Prêt à encaisser</h3>
+                <p>Scannez un article ou recherchez-le dans la barre ci-dessus.</p>
+            </div>
+        </div>
+
+        <video id="scanner-video" class="scan-preview d-none" muted playsinline></video>
+    </section>
+
+    <!-- ---------- Colonne de droite ---------- -->
+    <aside class="side">
+        <section class="card dernier" id="dernier" data-vide="true" aria-live="polite">
+            <div class="eyebrow">Dernier article</div>
+            <div class="dernier-nom" id="dernier-nom">Aucun article pour le moment</div>
+            <div class="dernier-ligne">
+                <div class="dernier-prix num"><span id="dernier-prix">—</span><small>FCFA</small></div>
+                <span class="dernier-qte num" id="dernier-qte"></span>
+            </div>
+        </section>
+
+        <section class="card totaux">
+            <div class="t-row"><span>Articles</span><b class="num" id="t-articles">0</b></div>
+            <div class="t-row"><span>Sous-total</span><b class="num" id="t-soustotal">0 FCFA</b></div>
+            <div class="t-row t-vert" id="t-remises-ligne" hidden><span>Remises</span><b class="num" id="t-remises">0</b></div>
+            <div class="t-row t-vert" id="t-offert-ligne" hidden><span>Articles offerts</span><b class="num" id="t-offert">0</b></div>
+            <div class="t-sep"></div>
+            <div class="t-label">TOTAL À PAYER</div>
+            <div class="t-total num" id="t-total" data-taille="m"><span id="t-total-montant">0</span><small>FCFA</small></div>
+            <div class="t-economie" id="t-economie" hidden>Vous économisez <b class="num" id="t-economie-montant"></b></div>
+            <button type="button" class="btn-remises" id="btn-remises" hidden>
+                <svg class="ic"><use href="#i-tag"/></svg>Remises du ticket<span class="badge-compte" id="btn-remises-compte" hidden></span>
+            </button>
+            <button type="button" class="btn-pay" id="btn-payer" disabled>
+                <svg class="ic"><use href="#i-card"/></svg>Encaisser<span class="kbd kbd-dark">F4</span>
+            </button>
+        </section>
+
+        <section class="aide" aria-label="Raccourcis clavier">
+            <span><span class="kbd">F2</span> Rechercher</span>
+            <span><span class="kbd">F4</span> Encaisser</span>
+            <span><span class="kbd">Échap</span> Effacer la recherche</span>
+        </section>
+    </aside>
+</main>
+
+<!-- Notifications -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- Fenêtre de confirmation -->
+<dialog id="dlg-confirm" class="dlg">
+    <form method="dialog">
+        <h3 id="dlg-titre"></h3>
+        <p id="dlg-message"></p>
+        <div class="dlg-actions">
+            <button value="annuler" class="btn btn-ghost">Annuler</button>
+            <button value="ok" id="dlg-ok" class="btn btn-danger">Confirmer</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Détail d'une remise (clic sur l'icône d'une ligne) -->
+<div class="pop-remise" id="pop-remise" role="dialog" hidden></div>
+
+<!-- Remises du ticket -->
+<dialog id="dlg-remises" class="dlg dlg-remises" aria-labelledby="remises-titre">
+    <div class="pay-head">
+        <h3 id="remises-titre">Remises du ticket</h3>
+        <button type="button" class="btn-icon" id="remises-fermer" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="remises-contenu"></div>
+</dialog>
+
+<!-- Ma session -->
+<dialog id="dlg-session" class="dlg" aria-labelledby="session-titre">
+    <div class="pay-head">
+        <h3 id="session-titre">Ma session</h3>
+        <button type="button" class="btn-icon" id="session-fermer" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="session-contenu">Chargement…</div>
+    <div class="dlg-actions">
+        <a class="btn btn-ghost" href="{% url 'EasyMarketProducts:mes_sessions' %}">Tous mes services</a>
+    </div>
+</dialog>
+
+<!-- Fenêtre de paiement -->
+<dialog id="dlg-paiement" class="dlg dlg-pay" aria-labelledby="pay-titre">
+    <div id="pay-saisie">
+        <div class="pay-head">
+            <h3 id="pay-titre">Paiement</h3>
+            <button type="button" class="btn-icon" id="pay-fermer" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="pay-modes">
+            <button type="button" class="pay-mode actif" aria-pressed="true"><svg class="ic"><use href="#i-banknote"/></svg>Espèces</button>
+            <button type="button" class="pay-mode" disabled title="Bientôt disponible"><svg class="ic"><use href="#i-card"/></svg>Paiement en ligne<span class="pay-soon">Bientôt</span></button>
+        </div>
+        <div class="pay-total"><span>Total à payer</span><strong class="num"><span id="pay-total">0</span> FCFA</strong></div>
+        <label class="pay-label" for="pay-recu">Montant reçu du client</label>
+        <div class="pay-champ">
+            <input id="pay-recu" class="num" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+            <span>FCFA</span>
+        </div>
+        <div class="pay-monnaie" id="pay-monnaie" data-etat="vide">
+            <span id="pay-monnaie-label">Monnaie à rendre</span>
+            <strong class="num" id="pay-monnaie-montant">—</strong>
+        </div>
+        <button type="button" class="pay-lien" id="pay-bon-choix" hidden>Remettre un bon d'achat à la place de la monnaie</button>
+        <div class="pay-bon" id="pay-bon" hidden>
+            <strong id="bon-titre"></strong>
+            <p>Le montant du bon est calculé automatiquement : c'est la monnaie à rendre. Chaque bon est enregistré à votre nom. Au-delà d'un certain montant, ou si vous en avez déjà émis beaucoup pendant votre service, l'accord d'un gestionnaire est demandé.</p>
+            <div class="bon-champs" id="bon-validation">
+                <label for="bon-id">Validation d'un gestionnaire</label>
+                <input id="bon-id" type="text" autocomplete="off" placeholder="Identifiant du gestionnaire">
+                <input id="bon-mdp" type="password" autocomplete="off" placeholder="Mot de passe du gestionnaire">
+            </div>
+            <div class="dlg-actions">
+                <button type="button" class="btn btn-ghost" id="bon-corriger">Corriger le montant</button>
+                <button type="button" class="btn btn-primary" id="bon-emettre">Émettre le bon d'achat</button>
+            </div>
+        </div>
+        <div class="pay-erreur" id="pay-erreur" data-type="erreur" role="alert" hidden></div>
+        <div class="dlg-actions" id="pay-actions">
+            <button type="button" class="btn btn-ghost" id="pay-annuler">Annuler</button>
+            <button type="button" class="btn btn-ok" id="pay-valider" disabled>Valider le paiement<span class="kbd kbd-dark">Entrée</span></button>
         </div>
     </div>
 
-    <script src="{% static 'js/script.js' %}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-    <script src="{% static 'js/scanner.js' %}"></script>
+    <div id="pay-succes" hidden>
+        <div class="succes-icone"><svg class="ic"><use href="#i-check"/></svg></div>
+        <h3>Paiement enregistré</h3>
+        <p class="succes-numero">Ticket n° <b id="succes-numero"></b></p>
+        <div class="succes-lignes">
+            <div><span>Total</span><b class="num" id="succes-total"></b></div>
+            <div><span>Reçu</span><b class="num" id="succes-recu"></b></div>
+        </div>
+        <div class="succes-monnaie" id="succes-monnaie-bloc"><span>Monnaie à rendre</span><strong class="num" id="succes-monnaie"></strong></div>
+        <div class="succes-bon" id="succes-bon" hidden>
+            <span>Bon d'achat à remettre au client</span>
+            <strong class="num" id="succes-bon-montant"></strong>
+            <code id="succes-bon-code"></code>
+            <small>Valable jusqu'au <span id="succes-bon-expire"></span> · imprimé sur le ticket</small>
+        </div>
+        <div class="dlg-actions">
+            <button type="button" class="btn btn-ghost" id="succes-imprimer"><svg class="ic"><use href="#i-printer"/></svg>Imprimer le ticket</button>
+            <button type="button" class="btn btn-primary" id="succes-nouvelle">Nouvelle vente</button>
+        </div>
+    </div>
+</dialog>
+
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="{% static 'js/autocomplete.js' %}?v=4"></script>
+<script src="{% static 'js/script.js' %}?v=4"></script>
+<script src="{% static 'js/scanner.js' %}?v=4"></script>
 </body>
 </html>

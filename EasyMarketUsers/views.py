@@ -4,11 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
-from django.utils import timezone
-from django.views.decorators.http import require_POST
 
-from .models import Caisse, ConfigMagasin, SessionCaisse
-from .services import fermer_sessions_perimees, timeout_inactivite
+from .models import Caisse, SessionCaisse
+from .services import cloturer_session
 
 User = get_user_model()
 
@@ -32,12 +30,14 @@ def _redirection_selon_statut(user):
 
 def _ouvrir_session_caissier(request, user, numero_caisse):
     """
-    Tente d'ouvrir une session de caisse pour ce caissier.
-    Retourne la SessionCaisse créée, ou None (avec un message d'erreur) si c'est refusé.
+    Ouvre (ou reprend) la session de caisse de ce caissier.
+    Retourne la SessionCaisse, ou None (avec un message d'erreur) si la connexion est refusée.
     """
-    if not ConfigMagasin.charger().est_ouvert():
-        messages.error(request, "Le magasin est fermé : connexion impossible pour le moment.")
-        return None
+    # Une session restée ouverte (page fermée sans déconnexion, par exemple) est simplement reprise :
+    # aucune session n'est fermée automatiquement.
+    deja = SessionCaisse.objects.ouvertes().filter(caissier=user).select_related("caisse").first()
+    if deja:
+        return deja
 
     # Le choix de la caisse vient du navigateur : on ne lui fait jamais confiance
     numero = (numero_caisse or "").strip()
@@ -46,30 +46,22 @@ def _ouvrir_session_caissier(request, user, numero_caisse):
         return None
     numero = str(int(numero))  # "01" -> "1"
 
-    # Libère d'abord les caisses abandonnées (page fermée, etc.)
-    fermer_sessions_perimees()
-
-    # Ce caissier est-il déjà connecté à une caisse (autre navigateur, autre poste) ?
-    deja = SessionCaisse.objects.ouvertes().filter(caissier=user).select_related("caisse").first()
-    if deja:
-        reste = int((deja.derniere_activite + timeout_inactivite() - timezone.now()).total_seconds())
-        messages.error(
-            request,
-            f"Vous êtes déjà connecté à la caisse N°{deja.caisse.numero if deja.caisse else '?'}. "
-            f"Déconnectez-vous d'abord ; si vous avez simplement fermé la page, "
-            f"réessayez dans environ {max(reste, 1)} secondes."
-        )
-        return None
-
     try:
         # atomic + contraintes d'unicité de la base : même si deux caissiers cliquent
         # sur la même caisse au même instant, un seul des deux passera.
         with transaction.atomic():
             caisse, _ = Caisse.objects.get_or_create(numero=numero)
-            session_caisse = SessionCaisse.objects.create(caisse=caisse, caissier=user)
+            session_caisse = SessionCaisse.objects.create(
+                caisse=caisse, caissier=user,
+                fond_ouverture=caisse.montant,          # le fond trouvé en prenant son service
+            )
             session_caisse.ouvrir_session()
     except IntegrityError:
-        messages.error(request, f"La caisse N°{numero} est déjà occupée par un autre caissier.")
+        messages.error(
+            request,
+            f"La caisse N°{numero} est déjà occupée par un autre caissier. "
+            f"Si son service est terminé, un responsable peut clôturer sa session dans l'administration.",
+        )
         return None
 
     return session_caisse
@@ -145,23 +137,12 @@ def check_user(request):
 
 
 @login_required
-@require_POST
-def ping_session(request):
-    """
-    Signe de vie envoyé régulièrement par la page du caissier.
-    Le travail (vérification + mise à jour de derniere_activite) est fait par le middleware ;
-    si la session de caisse n'est plus valide, il répond 401 avant même d'arriver ici.
-    """
-    return JsonResponse({"active": True})
-
-
-@login_required
 def logout_user(request):
     if request.user.statut == "caissier":
         # On ferme TOUTES les sessions ouvertes de ce caissier, sans dépendre de ce qui
         # est (ou n'est plus) stocké dans son cookie de session.
-        for session_caisse in SessionCaisse.objects.ouvertes().filter(caissier=request.user):
-            session_caisse.fermer_session(motif="manuel")
+        for session_caisse in SessionCaisse.objects.ouvertes().filter(caissier=request.user).select_related("caisse", "caissier"):
+            cloturer_session(session_caisse, motif="manuel")      # heure + fond de caisse enregistrés, récapitulatif envoyé
 
     logout(request)  # logout() vide déjà la session
     return redirect("EasyMarketUsers:login")
@@ -177,10 +158,11 @@ def register_user(request):
         statut = request.POST.get("statut")
         nbre_caisse = request.POST.get("caisse_numbers", 1)
         code_utilisateur = request.POST.get("token")
+        email = (request.POST.get("email") or "").strip()
 
         if statut == "admin":
             if code_utilisateur == code_admin:
-                user = User.objects.create_user(username=username, password=password, statut=statut)
+                user = User.objects.create_user(username=username, password=password, statut=statut, email=email)
                 login(request, user)
                 return redirect("EasyMarketUsers:index")
             else:
@@ -188,7 +170,7 @@ def register_user(request):
 
         elif statut == "gestionnaire":
             if code_utilisateur == code_gestionnaire:
-                user = User.objects.create_user(username=username, password=password, statut=statut, nbr_caisse=nbre_caisse)
+                user = User.objects.create_user(username=username, password=password, statut=statut, nbr_caisse=nbre_caisse, email=email)
                 login(request, user)
                 return redirect("EasyMarketUsers:index")
             else:
@@ -196,7 +178,7 @@ def register_user(request):
 
         elif statut == "caissier":
             if code_utilisateur == code_caissier:
-                user = User.objects.create_user(username=username, password=password, statut=statut)
+                user = User.objects.create_user(username=username, password=password, statut=statut, email=email)
                 login(request, user)
                 return redirect("EasyMarketUsers:index")
             else:

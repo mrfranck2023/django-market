@@ -2,7 +2,7 @@
 {% for data in caissiers_data %}
 <tr>
     <td><strong>{{ data.caissier.username }}</strong></td>
-    
+
     <td>
         {% if data.session and not data.session.date_fermeture %}
             <span class="badge bg-success">Connecté</span>
@@ -30,15 +30,27 @@
     <td>
         {% if data.session and data.session.date_fermeture %}
             {{ data.session.date_fermeture|date:"d/m/Y à H:i" }}
-        {% elif data.session and not data.session.date_fermeture %}
-            -
         {% else %}
             -
         {% endif %}
     </td>
+
+    <!-- Fond de caisse trouvé à la prise de service -->
+    <td class="text-end">
+        {% if data.session and data.session.fond_ouverture != None %}{{ data.session.fond_ouverture|floatformat:"0g" }} FCFA{% else %}-{% endif %}
+    </td>
+
+    <!-- Fond de caisse laissé en fin de service (visible une fois le caissier déconnecté) -->
+    <td class="text-end">
+        {% if data.session and data.session.date_fermeture and data.session.fond_fermeture != None %}{{ data.session.fond_fermeture|floatformat:"0g" }} FCFA{% else %}-{% endif %}
+    </td>
+
+    <td class="text-end">
+        {% if data.session %}<strong>{{ data.session.chiffre_affaires|floatformat:"0g" }} FCFA</strong>{% else %}-{% endif %}
+    </td>
 </tr>
 {% empty %}
 <tr>
-    <td colspan="5" class="text-center text-muted">Aucun caissier enregistré dans le système.</td>
+    <td colspan="8" class="text-center text-muted">Aucun caissier enregistré dans le système.</td>
 </tr>
 {% endfor %}

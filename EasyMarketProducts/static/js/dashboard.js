@@ -137,10 +137,13 @@ document.addEventListener("DOMContentLoaded", function () {
                                 <th>Caisse actuelle</th>
                                 <th>Heure de connexion</th>
                                 <th>Heure de deconnexion</th>
+                                <th class="text-end">Fond à l'ouverture</th>
+                                <th class="text-end">Fond à la clôture</th>
+                                <th class="text-end">Chiffre d'affaires</th>
                             </tr>
                         </thead>
                         <tbody id="caissiers-tbody">
-                            <tr><td colspan="5" class="text-center">Chargement des données...</td></tr>
+                            <tr><td colspan="8" class="text-center">Chargement des données...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -163,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .catch(err => {
                 console.error("Erreur chargement caissiers:", err);
-                document.getElementById('caissiers-tbody').innerHTML = `<tr><td colspan="5" class="text-danger text-center">Erreur lors du chargement des données.</td></tr>`;
+                document.getElementById('caissiers-tbody').innerHTML = `<tr><td colspan="8" class="text-danger text-center">Erreur lors du chargement des données.</td></tr>`;
             });
     }
 
