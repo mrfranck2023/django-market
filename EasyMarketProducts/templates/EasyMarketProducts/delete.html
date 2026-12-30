@@ -1,18 +1,13 @@
-{% extends "base.html" %}
-{% block content %}
-
-<div class="container mt-5">
-  <h2>🗑️ Supprimer le produit</h2>
-  <p>
-    Es-tu sûr de vouloir supprimer le produit :
-    <strong>{{ product.name }}</strong> ({{ product.barcode }}) ?
-  </p>
-
-  <form id="deleteProductForm" method="POST">
-    {% csrf_token %}
-    <button type="submit" class="btn btn-danger">Oui, supprimer</button>
-    <a href="{% url 'EasyMarketProducts:manager_dashboard' %}" class="btn btn-secondary">Annuler</a>
-  </form>
+<!-- Confirmation de suppression d'un produit (affichée dans la fenêtre du tableau de bord) -->
+<div class="mg-confirmation">
+    <div class="mg-confirmation-icone mg-confirmation-danger"><svg class="ic"><use href="#i-trash"/></svg></div>
+    <h4>Supprimer ce produit ?</h4>
+    <p><strong>{{ product.name }}</strong> ({{ product.barcode }}) sera retiré de votre catalogue. Les ventes déjà enregistrées ne sont pas modifiées.</p>
+    <form id="deleteProductForm" method="POST">
+        {% csrf_token %}
+        <div class="mg-confirmation-actions">
+            <button type="button" class="mg-btn mg-btn-doux" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="mg-btn mg-btn-danger">Oui, supprimer</button>
+        </div>
+    </form>
 </div>
-
-{% endblock %}

@@ -1,0 +1,71 @@
+<div class="mg-mini-stats">
+    <div class="mg-mini-stat mg-mini-stat-accent"><span>En circulation</span><strong class="mg-num">{{ en_circulation|floatformat:"0g" }} <small>FCFA</small></strong><em>{{ nombre_en_circulation }} bon{{ nombre_en_circulation|pluralize }} actif{{ nombre_en_circulation|pluralize }}</em></div>
+    <div class="mg-mini-stat"><span>Règle de validation</span><strong class="mg-num">{{ seuil_validation|floatformat:"0g" }} <small>FCFA</small></strong><em>au-delà, l'accord d'un gestionnaire est demandé</em></div>
+</div>
+
+<div class="mg-barre-outils">
+    <div class="mg-segment" role="group" aria-label="État">
+        <button type="button" class="mg-segment-bouton{% if filtre == 'tous' %} actif{% endif %}" data-etat="tous">Tous</button>
+        <button type="button" class="mg-segment-bouton{% if filtre == 'actifs' %} actif{% endif %}" data-etat="actifs">Actifs</button>
+        <button type="button" class="mg-segment-bouton{% if filtre == 'utilises' %} actif{% endif %}" data-etat="utilises">Utilisés</button>
+        <button type="button" class="mg-segment-bouton{% if filtre == 'expires' %} actif{% endif %}" data-etat="expires">Expirés</button>
+    </div>
+</div>
+
+<div class="mg-table-wrap">
+    <table class="mg-table">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th class="mg-r">Montant</th>
+                <th>État</th>
+                <th>Émis</th>
+                <th>Par</th>
+                <th>Validation</th>
+                <th>Ticket</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in page %}
+            <tr>
+                <td><span class="mg-code">{{ b.code }}</span></td>
+                <td class="mg-r mg-num"><span class="mg-fort">{{ b.montant|floatformat:"0g" }}</span> <span class="mg-sous">FCFA</span></td>
+                <td><span class="mg-pill mg-pill-bon-{{ b.etat }}"><span class="mg-point"></span>{{ b.etat_libelle }}</span></td>
+                <td>
+                    <div>{{ b.date_creation|date:"d/m/Y" }}</div>
+                    <div class="mg-sous">à {{ b.date_creation|date:"H:i" }} · expire le {{ b.date_expiration|date:"d/m/Y" }}</div>
+                </td>
+                <td>{{ b.cree_par.get_full_name|default:b.cree_par.username|default:"—" }}</td>
+                <td>
+                    {% if b.valide_par %}
+                    <span class="mg-validation"><svg class="ic"><use href="#i-shield"/></svg>Validé par {{ b.valide_par.get_full_name|default:b.valide_par.username }}</span>
+                    {% else %}
+                    <span class="mg-sous">Sans validation (petit montant)</span>
+                    {% endif %}
+                </td>
+                <td class="mg-mono">{{ b.ticket_origine.numero }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">
+                    <div class="mg-vide">
+                        <svg class="ic"><use href="#i-ticket"/></svg>
+                        <h3>Aucun bon d'achat</h3>
+                        <p>Quand un caissier remet un bon à la place de la monnaie, il apparaît ici avec son auteur et sa validation.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="mg-pagination">
+    <span class="mg-sous">{{ page.paginator.count }} bon{{ page.paginator.count|pluralize }} · page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <div class="mg-pagination-boutons">
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_previous %}data-page="{{ page.previous_page_number }}"{% else %}disabled{% endif %}>Précédent</button>
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_next %}data-page="{{ page.next_page_number }}"{% else %}disabled{% endif %}>Suivant</button>
+    </div>
+</div>
+{% endif %}

@@ -1,0 +1,68 @@
+<div id="produits-meta" hidden data-total="{{ total }}" data-faibles="{{ nb_faibles }}" data-ruptures="{{ nb_ruptures }}" data-non-remisables="{{ nb_non_remisables }}"></div>
+
+<div class="mg-table-wrap">
+    <table class="mg-table">
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th class="mg-r">Prix</th>
+                <th>Stock</th>
+                <th>Catégorie</th>
+                <th class="mg-r"><span class="mg-sr">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in page %}
+            <tr>
+                <td>
+                    <div class="mg-cellule-id">
+                        <span class="mg-avatar mg-avatar-carre">{{ p.name|slice:":1"|upper }}</span>
+                        <div>
+                            <div class="mg-fort">{{ p.name }}</div>
+                            <div class="mg-sous">{{ p.barcode }}{% if not p.remisable %} · <span class="mg-note">Exclu des remises</span>{% endif %}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="mg-r mg-num"><span class="mg-fort">{{ p.price|floatformat:"0g" }}</span> <span class="mg-sous">FCFA</span></td>
+                <td>
+                    <span class="mg-pill mg-pill-{{ p.etat_stock }}">
+                        <span class="mg-point"></span>{{ p.stock }}{% if p.etat_stock == 'rupture' %} · Rupture{% elif p.etat_stock == 'faible' %} · Faible{% endif %}
+                    </span>
+                </td>
+                <td>{% if p.category %}<span class="mg-tag">{{ p.category }}</span>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+                <td class="mg-r">
+                    <div class="mg-actions-ligne">
+                        <button type="button" class="mg-icon-btn updateProductBtn" data-id="{{ p.id }}" aria-label="Modifier {{ p.name }}" data-tip="Modifier"><svg class="ic"><use href="#i-edit"/></svg></button>
+                        <button type="button" class="mg-icon-btn mg-icon-btn-danger deleteProductBtn" data-id="{{ p.id }}" aria-label="Supprimer {{ p.name }}" data-tip="Supprimer"><svg class="ic"><use href="#i-trash"/></svg></button>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">
+                    <div class="mg-vide">
+                        <svg class="ic"><use href="#i-box"/></svg>
+                        {% if q or etat != 'tous' %}
+                        <h3>Aucun produit ne correspond</h3>
+                        <p>Essayez une autre recherche ou retirez le filtre.</p>
+                        {% else %}
+                        <h3>Votre catalogue est vide</h3>
+                        <p>Ajoutez votre premier produit pour commencer à vendre.</p>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="mg-pagination">
+    <span class="mg-sous">{{ page.paginator.count }} résultat{{ page.paginator.count|pluralize }} · page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <div class="mg-pagination-boutons">
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_previous %}data-page="{{ page.previous_page_number }}"{% else %}disabled{% endif %}>Précédent</button>
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_next %}data-page="{{ page.next_page_number }}"{% else %}disabled{% endif %}>Suivant</button>
+    </div>
+</div>
+{% endif %}

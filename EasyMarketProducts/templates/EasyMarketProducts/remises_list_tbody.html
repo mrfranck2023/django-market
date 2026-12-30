@@ -1,58 +1,39 @@
-{% load static %}
-
 {% for remise in remises %}
-<tr>
-    <td><strong>{{ remise.nom }}</strong></td>
+<tr data-statut="{% if remise.est_active and remise.date_fin >= now %}active{% elif remise.est_active %}expiree{% else %}desactivee{% endif %}">
     <td>
-        {% if remise.type_remise == 'PRODUIT' %}
-            <span class="badge bg-primary">Sur produit(s)</span>
-        {% elif remise.type_remise == 'QUANTITE' %}
-            <span class="badge bg-warning text-dark">Sur quantité</span>
-        {% elif remise.type_remise == 'TICKET' %}
-            <span class="badge bg-info">Sur ticket</span>
-        {% endif %}
+        <div class="mg-fort">{{ remise.nom }}</div>
+        <div class="mg-sous">
+            {% if remise.type_remise == 'TICKET' %}{% if remise.application == 'MANUELLE' %}Au choix du caissier{% else %}Automatique{% endif %}{% else %}Automatique{% endif %}
+            · {% if remise.cumulable %}cumulable{% else %}non cumulable{% endif %}
+        </div>
     </td>
     <td>
-        {% if remise.unite == 'PERCENT' %}
-            {{ remise.valeur }}%
-        {% else %}
-            {{ remise.valeur }}€
-        {% endif %}
+        {% if remise.type_remise == 'PRODUIT' %}<span class="mg-pill mg-pill-bleu"><span class="mg-point"></span>Sur produit(s)</span>
+        {% elif remise.type_remise == 'QUANTITE' %}<span class="mg-pill mg-pill-faible"><span class="mg-point"></span>Sur quantité</span>
+        {% elif remise.type_remise == 'TICKET' %}<span class="mg-pill mg-pill-violet"><span class="mg-point"></span>Sur ticket</span>{% endif %}
     </td>
+    <td class="mg-num"><span class="mg-fort">{% if remise.unite == 'PERCENT' %}{{ remise.valeur|floatformat:"-2" }} %{% else %}{{ remise.valeur|floatformat:"0g" }} FCFA{% endif %}</span></td>
+    <td>{{ remise.date_debut|date:"d/m/Y" }} <span class="mg-sous">→</span> {{ remise.date_fin|date:"d/m/Y" }}</td>
     <td>
-        {{ remise.date_debut|date:"d/m/Y" }} → {{ remise.date_fin|date:"d/m/Y" }}
+        {% if remise.est_active and remise.date_fin >= now %}<span class="mg-pill mg-pill-ok"><span class="mg-point"></span>Active</span>
+        {% elif remise.est_active and remise.date_fin < now %}<span class="mg-pill mg-pill-neutre"><span class="mg-point"></span>Expirée</span>
+        {% else %}<span class="mg-pill mg-pill-rupture"><span class="mg-point"></span>Désactivée</span>{% endif %}
     </td>
-    <td>
-        {% if remise.est_active and remise.date_fin >= now %}
-            <span class="badge bg-success">Active</span>
-        {% elif remise.est_active and remise.date_fin < now %}
-            <span class="badge bg-secondary">Expirée</span>
-        {% else %}
-            <span class="badge bg-danger">Désactivée</span>
-        {% endif %}
-    </td>
-    <td>
-        <div class="btn-group btn-group-sm" role="group">
-            <button class="btn btn-warning updateRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" data-bs-toggle="tooltip" data-bs-title="Modifier la remise" aria-label="Modifier la remise">
-                <i class="bi bi-pencil"></i>
-            </button>
-            
-            <!-- {% if remise.est_active and remise.date_fin >= now %}
-                <button class="btn btn-danger disableRemiseBtn" data-id="{{ remise.id }}">
-                    <i class="bi bi-pause-circle"></i>
-                </button>
-            {% endif %} -->
-            
-            <button class="btn btn-danger deleteRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" data-bs-toggle="tooltip" data-bs-title="Supprimer la remise" aria-label="Supprimer la remise">
-                <i class="bi bi-trash"></i>
-            </button>
+    <td class="mg-r">
+        <div class="mg-actions-ligne">
+            <button type="button" class="mg-icon-btn updateRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" aria-label="Modifier {{ remise.nom }}" data-tip="Modifier"><svg class="ic"><use href="#i-edit"/></svg></button>
+            <button type="button" class="mg-icon-btn mg-icon-btn-danger deleteRemiseBtn" data-id="{{ remise.id }}" data-type="{{ remise.type_remise }}" aria-label="Supprimer {{ remise.nom }}" data-tip="Supprimer"><svg class="ic"><use href="#i-trash"/></svg></button>
         </div>
     </td>
 </tr>
 {% empty %}
 <tr>
-    <td colspan="6" class="text-center text-muted">
-        Aucune remise enregistrée dans le système.
+    <td colspan="6">
+        <div class="mg-vide">
+            <svg class="ic"><use href="#i-tag"/></svg>
+            <h3>Aucune remise pour le moment</h3>
+            <p>Créez une première remise pour dynamiser vos ventes : sur un produit, sur une quantité ou sur tout le ticket.</p>
+        </div>
     </td>
 </tr>
 {% endfor %}

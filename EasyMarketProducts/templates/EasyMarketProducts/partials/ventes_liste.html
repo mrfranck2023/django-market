@@ -1,0 +1,81 @@
+<div class="mg-barre-outils">
+    <div class="mg-segment" role="group" aria-label="Période">
+        <button type="button" class="mg-segment-bouton{% if periode == 'jour' %} actif{% endif %}" data-periode="jour">Aujourd'hui</button>
+        <button type="button" class="mg-segment-bouton{% if periode == '7' %} actif{% endif %}" data-periode="7">7 jours</button>
+        <button type="button" class="mg-segment-bouton{% if periode == '30' %} actif{% endif %}" data-periode="30">30 jours</button>
+    </div>
+    <label class="mg-select">
+        <span class="mg-sr">Caissier</span>
+        <select data-filtre="caissier">
+            <option value="">Tous les caissiers</option>
+            {% for c in caissiers %}<option value="{{ c.pk }}"{% if caissier == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.get_full_name|default:c.username }}</option>{% endfor %}
+        </select>
+    </label>
+</div>
+
+<div class="mg-mini-stats">
+    <div class="mg-mini-stat"><span>Chiffre d'affaires</span><strong class="mg-num">{{ total_ca|floatformat:"0g" }} <small>FCFA</small></strong></div>
+    <div class="mg-mini-stat"><span>Tickets</span><strong class="mg-num">{{ total_tickets }}</strong></div>
+    <div class="mg-mini-stat"><span>Remises accordées</span><strong class="mg-num">{{ total_remises|floatformat:"0g" }} <small>FCFA</small></strong></div>
+</div>
+
+<div class="mg-table-wrap">
+    <table class="mg-table mg-table-cliquable">
+        <thead>
+            <tr>
+                <th>Ticket</th>
+                <th>Caisse</th>
+                <th>Caissier</th>
+                <th>Paiement</th>
+                <th class="mg-r">Remises</th>
+                <th class="mg-r">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in page %}
+            <tr class="mg-clic" data-recu="{{ t.pk }}" tabindex="0" role="button" aria-label="Voir le ticket {{ t.numero }}">
+                <td>
+                    <div class="mg-fort mg-mono">{{ t.numero }}</div>
+                    <div class="mg-sous">{% if periode != 'jour' %}{{ t.date_creation|date:"d/m" }} à {% endif %}{{ t.date_creation|date:"H:i" }}</div>
+                </td>
+                <td>{% if t.caisse_numero %}N°{{ t.caisse_numero }}{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+                <td>
+                    <div class="mg-cellule-id">
+                        <span class="mg-avatar mg-avatar-petit">{{ t.caissier.username|slice:":1"|upper }}</span>
+                        <span>{{ t.caissier.get_full_name|default:t.caissier.username }}</span>
+                    </div>
+                </td>
+                <td>
+                    {% if t.statut == 'ANNULE' %}<span class="mg-pill mg-pill-rupture"><span class="mg-point"></span>Annulé</span>
+                    {% else %}
+                    <span class="mg-tag">Espèces</span>
+                    {% if t.bon %}<span class="mg-pill mg-pill-faible" title="Monnaie remise en bon d'achat"><span class="mg-point"></span>Bon {{ t.bon.montant|floatformat:"0g" }}</span>{% endif %}
+                    {% endif %}
+                </td>
+                <td class="mg-r mg-num">{% if t.total_remises %}<span class="mg-vert">−{{ t.total_remises|floatformat:"0g" }}</span>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+                <td class="mg-r mg-num"><span class="mg-fort">{{ t.total|floatformat:"0g" }}</span> <span class="mg-sous">FCFA</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">
+                    <div class="mg-vide">
+                        <svg class="ic"><use href="#i-receipt"/></svg>
+                        <h3>Aucune vente sur cette période</h3>
+                        <p>Les tickets encaissés par vos caissiers apparaîtront ici.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="mg-pagination">
+    <span class="mg-sous">{{ page.paginator.count }} ticket{{ page.paginator.count|pluralize }} · page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <div class="mg-pagination-boutons">
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_previous %}data-page="{{ page.previous_page_number }}"{% else %}disabled{% endif %}>Précédent</button>
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_next %}data-page="{{ page.next_page_number }}"{% else %}disabled{% endif %}>Suivant</button>
+    </div>
+</div>
+{% endif %}

@@ -1,56 +1,35 @@
-<!-- ce fichier html est celui la par lequel on passe pour afficher les informations sur les caissiers dans le dashboard du gestionnaire -->
+<!-- Lignes du tableau des caissiers (dashboard gestionnaire) : dernier service de chaque caissier -->
 {% for data in caissiers_data %}
 <tr>
-    <td><strong>{{ data.caissier.username }}</strong></td>
-
+    <td>
+        <div class="mg-cellule-id">
+            <span class="mg-avatar mg-avatar-petit">{{ data.caissier.username|slice:":1"|upper }}</span>
+            <span class="mg-fort">{{ data.caissier.get_full_name|default:data.caissier.username }}</span>
+        </div>
+    </td>
     <td>
         {% if data.session and not data.session.date_fermeture %}
-            <span class="badge bg-success">Connecté</span>
+            <span class="mg-pill mg-pill-ok"><span class="mg-point"></span>Connecté</span>
         {% else %}
-            <span class="badge bg-secondary">Déconnecté</span>
+            <span class="mg-pill mg-pill-neutre"><span class="mg-point"></span>Déconnecté</span>
         {% endif %}
     </td>
-
-    <td>
-        {% if data.session %}
-            Caisse {{ data.session.caisse.numero }}
-        {% else %}
-            -
-        {% endif %}
-    </td>
-
-    <td>
-        {% if data.session %}
-            {{ data.session.date_ouverture|date:"d/m/Y à H:i" }}
-        {% else %}
-            -
-        {% endif %}
-    </td>
-
-    <td>
-        {% if data.session and data.session.date_fermeture %}
-            {{ data.session.date_fermeture|date:"d/m/Y à H:i" }}
-        {% else %}
-            -
-        {% endif %}
-    </td>
-
-    <!-- Fond de caisse trouvé à la prise de service -->
-    <td class="text-end">
-        {% if data.session and data.session.fond_ouverture != None %}{{ data.session.fond_ouverture|floatformat:"0g" }} FCFA{% else %}-{% endif %}
-    </td>
-
-    <!-- Fond de caisse laissé en fin de service (visible une fois le caissier déconnecté) -->
-    <td class="text-end">
-        {% if data.session and data.session.date_fermeture and data.session.fond_fermeture != None %}{{ data.session.fond_fermeture|floatformat:"0g" }} FCFA{% else %}-{% endif %}
-    </td>
-
-    <td class="text-end">
-        {% if data.session %}<strong>{{ data.session.chiffre_affaires|floatformat:"0g" }} FCFA</strong>{% else %}-{% endif %}
-    </td>
+    <td>{% if data.session %}Caisse {{ data.session.caisse.numero }}{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td>{% if data.session %}{{ data.session.date_ouverture|date:"d/m/Y" }}<div class="mg-sous">à {{ data.session.date_ouverture|date:"H:i" }}</div>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td>{% if data.session and data.session.date_fermeture %}{{ data.session.date_fermeture|date:"d/m/Y" }}<div class="mg-sous">à {{ data.session.date_fermeture|date:"H:i" }}</div>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td class="mg-r mg-num">{% if data.session and data.session.fond_ouverture != None %}{{ data.session.fond_ouverture|floatformat:"0g" }} <span class="mg-sous">FCFA</span>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td class="mg-r mg-num">{% if data.session and data.session.date_fermeture and data.session.fond_fermeture != None %}{{ data.session.fond_fermeture|floatformat:"0g" }} <span class="mg-sous">FCFA</span>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td class="mg-r mg-num">{% if data.session %}<span class="mg-fort">{{ data.session.chiffre_affaires|floatformat:"0g" }}</span> <span class="mg-sous">FCFA</span>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+    <td class="mg-r mg-num">{% if data.session and data.session.nombre_bons %}{{ data.session.nombre_bons }}<div class="mg-sous">{{ data.session.montant_bons|floatformat:"0g" }} FCFA</div>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
 </tr>
 {% empty %}
 <tr>
-    <td colspan="8" class="text-center text-muted">Aucun caissier enregistré dans le système.</td>
+    <td colspan="9">
+        <div class="mg-vide">
+            <svg class="ic"><use href="#i-users"/></svg>
+            <h3>Aucun caissier pour le moment</h3>
+            <p>Les caissiers qui créent un compte apparaîtront ici.</p>
+        </div>
+    </td>
 </tr>
 {% endfor %}

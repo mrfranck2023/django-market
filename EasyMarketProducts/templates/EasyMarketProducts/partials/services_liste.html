@@ -1,0 +1,61 @@
+<div class="mg-table-wrap">
+    <table class="mg-table">
+        <thead>
+            <tr>
+                <th>Caisse</th>
+                <th>Caissier</th>
+                <th>Prise de service</th>
+                <th>Fin de service</th>
+                <th class="mg-r">Fond trouvé</th>
+                <th class="mg-r">Fond laissé</th>
+                <th class="mg-r">Chiffre d'affaires</th>
+                <th class="mg-r">Bons</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in page %}
+            <tr>
+                <td><span class="mg-fort">N°{{ s.caisse.numero }}</span></td>
+                <td>
+                    <div class="mg-cellule-id">
+                        <span class="mg-avatar mg-avatar-petit">{{ s.caissier.username|slice:":1"|upper }}</span>
+                        <span>{{ s.caissier.get_full_name|default:s.caissier.username }}</span>
+                    </div>
+                </td>
+                <td>{{ s.date_ouverture|date:"d/m/Y" }}<div class="mg-sous">à {{ s.date_ouverture|date:"H:i" }}</div></td>
+                <td>
+                    {% if s.date_fermeture %}
+                    {{ s.date_fermeture|date:"d/m/Y" }}<div class="mg-sous">à {{ s.date_fermeture|date:"H:i" }} · {{ s.duree }}{% if s.motif_fermeture == 'forcee' %} · clôturée par un responsable{% endif %}</div>
+                    {% else %}
+                    <span class="mg-pill mg-pill-ok"><span class="mg-point"></span>En cours</span><div class="mg-sous">depuis {{ s.duree }}</div>
+                    {% endif %}
+                </td>
+                <td class="mg-r mg-num">{% if s.fond_ouverture != None %}{{ s.fond_ouverture|floatformat:"0g" }}{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+                <td class="mg-r mg-num">{% if s.date_fermeture and s.fond_fermeture != None %}{{ s.fond_fermeture|floatformat:"0g" }}{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+                <td class="mg-r mg-num"><span class="mg-fort">{{ s.chiffre_affaires|floatformat:"0g" }}</span><div class="mg-sous">{{ s.nombre_tickets }} ticket{{ s.nombre_tickets|pluralize }}</div></td>
+                <td class="mg-r mg-num">{% if s.nombre_bons %}{{ s.nombre_bons }}<div class="mg-sous">{{ s.montant_bons|floatformat:"0g" }} FCFA</div>{% else %}<span class="mg-sous">—</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8">
+                    <div class="mg-vide">
+                        <svg class="ic"><use href="#i-clock"/></svg>
+                        <h3>Aucun service enregistré</h3>
+                        <p>Chaque prise de service d'un caissier apparaîtra ici, avec les fonds de caisse et le chiffre d'affaires.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page.paginator.num_pages > 1 %}
+<div class="mg-pagination">
+    <span class="mg-sous">{{ page.paginator.count }} service{{ page.paginator.count|pluralize }} · page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <div class="mg-pagination-boutons">
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_previous %}data-page="{{ page.previous_page_number }}"{% else %}disabled{% endif %}>Précédent</button>
+        <button type="button" class="mg-btn mg-btn-doux mg-btn-sm" {% if page.has_next %}data-page="{{ page.next_page_number }}"{% else %}disabled{% endif %}>Suivant</button>
+    </div>
+</div>
+{% endif %}

@@ -2,6 +2,8 @@ from django.urls import path
 from . import views
 from . import recherche
 from . import ventes, sessions_caisse
+from . import dashboard_gestionnaire as dg
+
 app_name = "EasyMarketProducts" 
 
 urlpatterns = [
@@ -14,7 +16,7 @@ urlpatterns = [
     path('caissiers/list/', views.caissiers_list_partial, name='caissiers_list_partial'),
     
     path('dashboard-gestionnaire/', views.ManagerDashboardView.as_view(), name='manager_dashboard'),
-    # path('gestionnaire-index/', views.show_dashboard_gestionnaire, name='dashboard_gestionnaire'),
+
     path('produits/list/', views.ProductListPartialView.as_view(), name='product_list'),
     
     path('produits/add-product/', views.add_product, name='add_product'),
@@ -60,4 +62,18 @@ urlpatterns = [
     path('ma-session/', sessions_caisse.ma_session, name='ma_session'),
     
     path('mes-sessions/', sessions_caisse.mes_sessions, name='mes_sessions'),
+
+    path('dashboard-gestionnaire/', dg.TableauDeBordView.as_view(), name='manager_dashboard'),
+    
+    path('dashboard-gestionnaire/donnees/', dg.donnees_dashboard, name='dashboard_donnees'),
+    
+    path('dashboard-gestionnaire/stats/', dg.donnees_stats, name='dashboard_stats'),
+    
+    path('produits/liste/', dg.produits_liste, name='produits_liste'),
+    
+    path('ventes/liste/', dg.ventes_liste, name='ventes_liste'),
+    
+    path('bons/liste/', dg.bons_liste, name='bons_liste'),
+    
+    path('services/liste/', dg.services_liste, name='services_liste'),
 ]
